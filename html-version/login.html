@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - 2 Minutes Robotics</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <a href="index.html" class="navbar-logo">
+                <img src="assets/logo.png" alt="2 Minutes Robotics">
+                <span class="navbar-title">2 Minutes Robotics</span>
+            </a>
+            <div class="navbar-links" id="auth-links">
+                <a href="login.html" class="nav-link">Login</a>
+                <a href="register.html" class="btn-primary">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+        <div class="form-container">
+            <form class="form" id="login-form">
+                <h1 class="form-title">Admin Login</h1>
+
+                <div id="error-message" class="alert alert-error hidden"></div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email</label>
+                    <input type="email" id="email" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" class="form-input" required minlength="6">
+                </div>
+
+                <button type="submit" class="btn-primary btn-full">
+                    Login
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 2 Minutes Robotics. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script type="module">
+        import './js/auth.js';
+        import { login } from './js/auth.js';
+
+        const form = document.getElementById('login-form');
+        const errorMsg = document.getElementById('error-message');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMsg.classList.add('hidden');
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            const result = await login(email, password);
+
+            if (result.success) {
+                window.location.href = 'create.html';
+            } else {
+                errorMsg.textContent = result.error;
+                errorMsg.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+
+</html>

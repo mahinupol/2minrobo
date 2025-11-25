@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2 Minutes Robotics - Home</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container navbar-content">
+      <a href="index.html" class="navbar-logo">
+        <img src="assets/logo.png" alt="2 Minutes Robotics">
+        <span class="navbar-title">2 Minutes Robotics</span>
+      </a>
+      <div class="navbar-links" id="auth-links">
+        <a href="login.html" class="nav-link">Login</a>
+        <a href="register.html" class="btn-primary">Register</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container">
+    <!-- Hero Section -->
+    <section class="hero">
+      <h1>
+        Robotics <br>
+        <span class="text-stroke">Simplified</span>
+      </h1>
+      <p>
+        Learn, build, and share your robotics projects. 
+        Connect with the community and showcase your work.
+      </p>
+      <div class="hero-buttons">
+        <a href="create.html" class="btn-primary">Start Posting</a>
+        <a href="#posts" class="btn-secondary">Read Blog</a>
+      </div>
+    </section>
+
+    <!-- Posts Section -->
+    <section id="posts">
+      <h2 class="section-title">Latest Posts</h2>
+      
+      <div id="posts-container" class="loading">
+        Loading posts...
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>&copy; 2024 2 Minutes Robotics. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script type="module">
+    import './js/auth.js';
+    import { fetchPosts, deletePost } from './js/main.js';
+    import { currentUser } from './js/auth.js';
+
+    // Load posts on page load
+    async function loadPosts() {
+      const container = document.getElementById('posts-container');
+      const posts = await fetchPosts();
+      
+      if (posts.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 3rem; border: 2px dashed #000;">
+            <p style="font-weight: 700; font-size: 1.25rem;">No posts yet. Be the first to create one!</p>
+          </div>
+        `;
+        container.classList.remove('loading');
+        return;
+      }
+
+      container.innerHTML = '';
+      container.classList.remove('loading');
+      container.classList.add('posts-grid');
+
+      posts.forEach(post => {
+        const card = createPostCard(post);
+        container.appendChild(card);
+      });
+    }
+
+    // Create post card element
+    function createPostCard(post) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      
+      const typeColors = {
+        blog: 'bg-white',
+        facebook: 'bg-blue-100',
+        youtube: 'bg-red-100'
+      };
+      
+      card.style.backgroundColor = typeColors[post.type] || 'white';
+
+      let deleteButton = '';
+      if (currentUser) {
+        deleteButton = `
+          <button class="btn-delete-small" onclick="handleDeletePost('${post.id}')">
+            DELETE
+          </button>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="card-type">${post.type}</span>
+          ${deleteButton}
+        </div>
+        ${post.imageUrl ? `<img src="${post.imageUrl}" alt="${post.title}" class="card-image">` : ''}
+        <h3>${post.title}</h3>
+        <p>${post.excerpt || ''}</p>
+        <a href="blog.html?slug=${post.slug}" class="card-link">Read More</a>
+      `;
+
+      return card;
+    }
+
+    // Delete post handler
+    window.handleDeletePost = async (postId) => {
+      if (!confirm('Are you sure you want to delete this post?')) return;
+      
+      const result = await deletePost(postId);
+      if (result.success) {
+        alert('Post deleted successfully.');
+        loadPosts();
+      } else {
+        alert('Failed to delete post.');
+      }
+    };
+
+    // Load posts on page load
+    loadPosts();
+  </script>
+</body>
+</html>

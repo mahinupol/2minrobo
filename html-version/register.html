@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - 2 Minutes Robotics</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <a href="index.html" class="navbar-logo">
+                <img src="assets/logo.png" alt="2 Minutes Robotics">
+                <span class="navbar-title">2 Minutes Robotics</span>
+            </a>
+            <div class="navbar-links" id="auth-links">
+                <a href="login.html" class="nav-link">Login</a>
+                <a href="register.html" class="btn-primary">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+        <div class="form-container">
+            <form class="form" id="register-form">
+                <h1 class="form-title">Admin Register</h1>
+
+                <div id="error-message" class="alert alert-error hidden"></div>
+
+                <div class="alert alert-warning">
+                    Note: Registration is limited to the first 2 admins only.
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email</label>
+                    <input type="email" id="email" class="form-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" class="form-input" required minlength="6">
+                </div>
+
+                <button type="submit" class="btn-primary btn-full" id="submit-btn">
+                    Register
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 2 Minutes Robotics. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { auth } from './js/firebase.js';
+        import './js/auth.js';
+        import { register } from './js/auth.js';
+        import { canRegister, saveUser } from './js/main.js';
+
+        const form = document.getElementById('register-form');
+        const errorMsg = document.getElementById('error-message');
+        const submitBtn = document.getElementById('submit-btn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMsg.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Registering...';
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            // Check if registration is allowed
+            const allowed = await canRegister();
+            if (!allowed) {
+                errorMsg.textContent = 'Registration is closed. Maximum number of admins reached.';
+                errorMsg.classList.remove('hidden');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Register';
+                return;
+            }
+
+            // Register user
+            const result = await register(email, password);
+
+            if (result.success) {
+                // Save user to Firestore
+                const user = auth.currentUser;
+                await saveUser(user.uid, user.email);
+
+                alert('Registration successful!');
+                window.location.href = 'create.html';
+            } else {
+                errorMsg.textContent = `Failed to register: ${result.error}`;
+                errorMsg.classList.remove('hidden');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Register';
+            }
+        });
+    </script>
+</body>
+
+</html>

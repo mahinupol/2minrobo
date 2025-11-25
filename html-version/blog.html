@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">Post - 2 Minutes Robotics</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container navbar-content">
+            <a href="index.html" class="navbar-logo">
+                <img src="assets/logo.png" alt="2 Minutes Robotics">
+                <span class="navbar-title">2 Minutes Robotics</span>
+            </a>
+            <div class="navbar-links" id="auth-links">
+                <a href="login.html" class="nav-link">Login</a>
+                <a href="register.html" class="btn-primary">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+        <div id="loading" class="loading">Loading post...</div>
+
+        <div id="post-not-found" class="hidden" style="text-align: center; padding: 3rem;">
+            <h1 style="font-size: 2.5rem; font-weight: 900; margin-bottom: 1rem;">Post Not Found</h1>
+            <a href="index.html" class="btn-primary">Go Home</a>
+        </div>
+
+        <article id="post-container" class="article hidden"></article>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 2 Minutes Robotics. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { currentUser } from './js/auth.js';
+        import './js/auth.js';
+        import { fetchPostBySlug, deletePost } from './js/main.js';
+
+        // Get slug from URL parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const slug = urlParams.get('slug');
+
+        if (!slug) {
+            showNotFound();
+        } else {
+            loadPost(slug);
+        }
+
+        // Load post by slug
+        async function loadPost(slug) {
+            const post = await fetchPostBySlug(slug);
+
+            if (!post) {
+                showNotFound();
+                return;
+            }
+
+            renderPost(post);
+        }
+
+        // Render post
+        function renderPost(post) {
+            const container = document.getElementById('post-container');
+            const loading = document.getElementById('loading');
+
+            loading.classList.add('hidden');
+            container.classList.remove('hidden');
+
+            document.getElementById('page-title').textContent = `${post.title} - 2 Minutes Robotics`;
+
+            let deleteButton = '';
+            if (currentUser) {
+                deleteButton = `
+          <button class="btn-delete" onclick="handleDeletePost('${post.id}')" style="padding: 0.5rem 1rem; font-size: 1rem;">
+            DELETE POST
+          </button>
+        `;
+            }
+
+            let content = '';
+
+            if (post.type === 'blog' && post.blocks) {
+                content = post.blocks.map(block => {
+                    if (block.type === 'text') {
+                        return `<p>${block.content}</p>`;
+                    } else if (block.type === 'image') {
+                        return `<img src="${block.content}" alt="Blog image">`;
+                    }
+                    return '';
+                }).join('');
+            } else if (post.type === 'youtube' && post.url) {
+                const videoId = getYoutubeId(post.url);
+                if (videoId) {
+                    content = `
+            <div class="embed-container">
+              <iframe 
+                src="https://www.youtube.com/embed/${videoId}" 
+                frameborder="0" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowfullscreen>
+              </iframe>
+            </div>
+          `;
+                }
+            } else if (post.type === 'facebook' && post.url) {
+                content = `
+          <div class="embed-container">
+            <iframe 
+              src="https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(post.url)}&show_text=false" 
+              frameborder="0" 
+              allow="encrypted-media" 
+              allowfullscreen>
+            </iframe>
+          </div>
+        `;
+            }
+
+            container.innerHTML = `
+        <div class="article-header">
+          <h1>${post.title}</h1>
+          ${deleteButton}
+        </div>
+        <div class="article-content">
+          ${content}
+        </div>
+      `;
+        }
+
+        // Show not found
+        function showNotFound() {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('post-not-found').classList.remove('hidden');
+        }
+
+        // Get YouTube video ID from URL
+        function getYoutubeId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        // Delete post handler
+        window.handleDeletePost = async (postId) => {
+            if (!confirm('Are you sure you want to delete this post?')) return;
+
+            const result = await deletePost(postId);
+            if (result.success) {
+                alert('Post deleted successfully.');
+                window.location.href = 'index.html';
+            } else {
+                alert('Failed to delete post.');
+            }
+        };
+    </script>
+</body>
+
+</html>

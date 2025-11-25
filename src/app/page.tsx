@@ -1,65 +1,104 @@
-import Image from "next/image";
+"use client";
+
+import { useEffect, useState } from "react";
+import PostCard from "@/components/PostCard";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, orderBy, deleteDoc, doc } from "firebase/firestore";
+import { useAuth } from "@/context/AuthContext";
+
+type Post = {
+  id: string;
+  title: string;
+  excerpt: string;
+  type: 'blog' | 'facebook' | 'youtube';
+  slug: string;
+  imageUrl?: string;
+};
 
 export default function Home() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchPosts = async () => {
+      try {
+        const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+        const querySnapshot = await getDocs(q);
+        const fetchedPosts = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        })) as Post[];
+        setPosts(fetchedPosts);
+      } catch (error) {
+        console.error("Error fetching posts:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPosts();
+  }, []);
+
+  const handleDeletePost = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, "posts", id));
+      setPosts(posts.filter(post => post.id !== id));
+      alert("Post deleted successfully.");
+    } catch (error) {
+      console.error("Error deleting post:", error);
+      alert("Failed to delete post.");
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
+    <div className="space-y-12">
+      {/* Hero Section */}
+      <section className="bg-accent border-neo p-8 md:p-12 shadow-neo-lg">
+        <h1 className="text-4xl md:text-6xl font-black mb-4 uppercase leading-none">
+          Robotics <br />
+          <span className="text-white text-stroke-black">Simplified</span>
+        </h1>
+        <p className="text-xl font-bold mb-8 max-w-2xl">
+          Learn, build, and share your robotics projects.
+          Connect with the community and showcase your work.
+        </p>
+        <div className="flex gap-4">
+          <a href="/create" className="bg-black text-white px-8 py-3 font-bold border-2 border-transparent hover:bg-white hover:text-black hover:border-black transition-colors shadow-neo-sm">
+            Start Posting
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+          <a href="#posts" className="bg-white text-black px-8 py-3 font-bold border-2 border-black hover:bg-black hover:text-white transition-colors shadow-neo-sm">
+            Read Blog
           </a>
         </div>
-      </main>
+      </section>
+
+      {/* Posts Grid */}
+      <section id="posts">
+        <div className="flex justify-between items-center mb-8">
+          <h2 className="text-3xl font-black uppercase border-b-4 border-black inline-block pr-8">Latest Posts</h2>
+        </div>
+
+        {loading ? (
+          <div className="text-center font-bold text-xl">Loading posts...</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {posts.length > 0 ? (
+              posts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  {...post}
+                  onDelete={user ? handleDeletePost : undefined}
+                />
+              ))
+            ) : (
+              <div className="col-span-full text-center py-12 border-2 border-dashed border-black">
+                <p className="font-bold text-xl">No posts yet. Be the first to create one!</p>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
